@@ -1,30 +1,50 @@
 name: Build APK
+
 on:
-  push: { branches: [main] }
-  workflow_dispatch:
+push:
+branches: [main]
+workflow_dispatch:
+
 permissions:
-  contents: write
+contents: read
+
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - name: Ekstrak ZIP sumber (jika ada)
-        run: |
-          if ls *.zip >/dev/null 2>&1; then
-            unzip -o '*.zip' && rm ./*.zip
-            git config user.name github-actions
-            git config user.email github-actions@users.noreply.github.com
-            git add -A && git commit -m "Ekstrak sumber Nebula" && git push
-          fi
-      - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v5
-        with: { gradle-version: "8.9" }
-      - name: Tes Mesh Engine
-        run: g++ -std=c++17 -Wall app/src/main/cpp/mesh_test.cpp -o /tmp/t && /tmp/t
-      - run: gradle assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v5
-        with:
-          name: nebula-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+build:
+runs-on: ubuntu-latest
+
+steps:
+  - name: Checkout Repository
+    uses: actions/checkout@v5
+
+  - name: Ekstrak ZIP sumber
+    run: |
+      if ls *.zip >/dev/null 2>&1; then
+        unzip -o ./*.zip
+        rm -f ./*.zip
+      fi
+
+  - name: Setup Java
+    uses: actions/setup-java@v5
+    with:
+      distribution: temurin
+      java-version: 17
+
+  - name: Setup Gradle
+    uses: gradle/actions/setup-gradle@v5
+    with:
+      gradle-version: "8.9"
+
+  - name: Tes Mesh Engine
+    run: |
+      g++ -std=c++17 -Wall app/src/main/cpp/mesh_test.cpp -o /tmp/t
+      /tmp/t
+
+  - name: Build Android APK
+    run: gradle assembleDebug --no-daemon
+
+  - name: Upload APK
+    uses: actions/upload-artifact@v5
+    with:
+      name: nebula-debug-apk
+      path: app/build/outputs/apk/debug/app-debug.apk
+      if-no-files-found: error
